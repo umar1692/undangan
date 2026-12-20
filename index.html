@@ -40,7 +40,7 @@
     .page {
       position: absolute;
       inset: 0;
-      padding: calc(60px + env(safe-area-inset-top)) 32px calc(88px + env(safe-area-inset-bottom));
+      padding: calc(60px + env(safe-area-inset-top)) 32px calc(60px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -118,29 +118,13 @@
       background: rgba(184, 146, 74, 0.24);
       transform: translateY(-1px);
     }
-    .music-btn {
-      position: fixed;
-      right: 26px;
-      bottom: calc(26px + env(safe-area-inset-bottom));
-      z-index: 30;
-      padding: 9px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(184, 146, 74, 0.6);
-      background: rgba(251, 248, 243, 0.92);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.82rem;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-    }
   </style>
 </head>
 <body>
   <div class="stage" id="stage">
     <div id="pages"></div>
-    <button class="music-btn" id="musicBtn" type="button">Musik: Off</button>
   </div>
-  <audio id="bgm" loop preload="metadata"></audio>
+  <audio id="bgm" autoplay loop preload="auto" playsinline></audio>
   <script>
     const CONFIG = {
       loop: true,
@@ -185,79 +169,54 @@
 
     const pagesEl = document.getElementById("pages");
     const bgm = document.getElementById("bgm");
-    const musicBtn = document.getElementById("musicBtn");
-    let current = 0;
-    let elapsed = 0;
-    let playing = true;
-    let lastTick = performance.now();
+    let current = 0, elapsed = 0, playing = true, lastTick = performance.now();
 
     if (CONFIG.audioUrl) {
       bgm.src = CONFIG.audioUrl;
     }
 
-    async function toggleMusic() {
+    async function forcePlayMusic() {
       if (!bgm.src) return;
-      if (bgm.paused) {
-        try {
-          await bgm.play();
-          musicBtn.textContent = "Musik: On";
-        } catch (_) {
-          musicBtn.textContent = "Musik: Off";
-        }
-      } else {
-        bgm.pause();
-        musicBtn.textContent = "Musik: Off";
-      }
+      try {
+        bgm.muted = false;
+        await bgm.play();
+      } catch (_) {}
     }
 
-    musicBtn.addEventListener("click", toggleMusic);
-    document.addEventListener("pointerdown", async () => {
-      if (bgm.src && bgm.paused && musicBtn.dataset.tried !== "1") {
-        musicBtn.dataset.tried = "1";
-        await toggleMusic();
-      }
-    }, { once: true });
+    forcePlayMusic();
+    window.addEventListener("load", forcePlayMusic);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) forcePlayMusic();
+    });
+    bgm.addEventListener("pause", () => {
+      if (!document.hidden) setTimeout(forcePlayMusic, 250);
+    });
+    ["pointerdown", "touchstart", "keydown"].forEach((ev) => {
+      document.addEventListener(ev, forcePlayMusic, { passive: true });
+    });
 
     CONFIG.pages.forEach((p) => {
       const page = document.createElement("section");
       page.className = "page";
-      const arabicHtml = p.arabic
-        ? `<div class="arabic" lang="ar" dir="rtl">${p.arabic}</div>`
-        : "";
-      const mapButton = p.mapUrl
-        ? `<a class="map-btn" href="${p.mapUrl}" target="_blank" rel="noopener noreferrer">${p.mapLabel || "Buka Google Maps"}</a>`
-        : "";
-      page.innerHTML = `
-        ${arabicHtml}
-        <div class="label">${p.label}</div>
-        <h1 class="title">${p.title}</h1>
-        <div class="divider" aria-hidden="true"></div>
-        <p class="desc">${p.desc}</p>
-        ${mapButton}
-      `;
+      const arabicHtml = p.arabic ? `<div class="arabic" lang="ar" dir="rtl">${p.arabic}</div>` : "";
+      const mapButton = p.mapUrl ? `<a class="map-btn" href="${p.mapUrl}" target="_blank" rel="noopener noreferrer">${p.mapLabel || "Buka Google Maps"}</a>` : "";
+      page.innerHTML = `${arabicHtml}<div class="label">${p.label}</div><h1 class="title">${p.title}</h1><div class="divider" aria-hidden="true"></div><p class="desc">${p.desc}</p>${mapButton}`;
       pagesEl.appendChild(page);
     });
 
     const pageNodes = [...document.querySelectorAll(".page")];
-
-    function syncPages() {
-      pageNodes.forEach((el, idx) => {
-        el.classList.toggle("active", idx === current);
-      });
-    }
+    const syncPages = () => pageNodes.forEach((el, idx) => el.classList.toggle("active", idx === current));
 
     function tick(now) {
       const dt = now - lastTick;
       lastTick = now;
-
       if (playing && CONFIG.pages.length > 1) {
         elapsed += dt;
         const dur = CONFIG.pages[current].duration;
         if (elapsed >= dur) {
           elapsed = 0;
-          if (current < CONFIG.pages.length - 1) current += 1;
-          else if (CONFIG.loop) current = 0;
-          else playing = false;
+          current = current < CONFIG.pages.length - 1 ? current + 1 : (CONFIG.loop ? 0 : current);
+          if (!CONFIG.loop && current === CONFIG.pages.length - 1) playing = false;
           syncPages();
         }
       }
