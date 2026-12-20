@@ -187,7 +187,6 @@
       pages: [
         {
           arabic: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
-          label:
           title: "Bismillahirrahmanirrahim",
           desc: "Semoga rahmat dan keberkahan senantiasa tercurah untuk kita semua.",
           duration: 4600
@@ -214,7 +213,6 @@
         },
         {
           arabic: "وَالسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
-          label: 
           title: "Terima Kasih",
           desc: "Merupakan kehormatan dan kebahagiaan bagi kami atas kehadiran serta doa restu Anda.",
           duration: 5000
@@ -232,8 +230,9 @@
       const page = document.createElement("section");
       page.className = "page";
       const arabicHtml = p.arabic ? `<div class="arabic" lang="ar" dir="rtl">${p.arabic}</div>` : "";
+      const labelHtml = p.label ? `<div class="label">${p.label}</div>` : "";
       const mapButton = p.mapUrl ? `<a class="map-btn" href="${p.mapUrl}" target="_blank" rel="noopener noreferrer">${p.mapLabel || "Buka Google Maps"}</a>` : "";
-      page.innerHTML = `${arabicHtml}<div class="label">${p.label}</div><h1 class="title">${p.title}</h1><div class="divider" aria-hidden="true"></div><p class="desc">${p.desc}</p>${mapButton}`;
+      page.innerHTML = `${arabicHtml}${labelHtml}<h1 class="title">${p.title}</h1><div class="divider" aria-hidden="true"></div><p class="desc">${p.desc}</p>${mapButton}`;
       pagesEl.appendChild(page);
     });
 
