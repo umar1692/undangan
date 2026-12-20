@@ -182,6 +182,13 @@
       color: var(--text);
       max-width: 18ch;
     }
+    .title-arabic {
+      direction: rtl;
+      font-family: "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+      font-size: clamp(1.75rem, 6.8vw, 3.05rem);
+      line-height: 1.55;
+      max-width: 92vw;
+    }
     .divider {
       width: 72px;
       height: 1.5px;
@@ -235,7 +242,8 @@
       pages: [
         {
           arabic: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
-          title: "Bismillahirrahmanirrahim",
+          title: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ",
+          titleArabic: true,
           desc: "Semoga rahmat dan keberkahan senantiasa tercurah untuk kita semua.",
           duration: 9000
         },
@@ -279,8 +287,10 @@
       page.className = "page";
       const arabicHtml = p.arabic ? `<div class="arabic" lang="ar" dir="rtl">${p.arabic}</div>` : "";
       const labelHtml = p.label ? `<div class="label">${p.label}</div>` : "";
+      const titleClass = p.titleArabic ? "title title-arabic" : "title";
+      const titleAttrs = p.titleArabic ? ' lang="ar" dir="rtl"' : "";
       const mapButton = p.mapUrl ? `<a class="map-btn" href="${p.mapUrl}" target="_blank" rel="noopener noreferrer">${p.mapLabel || "Buka Google Maps"}</a>` : "";
-      page.innerHTML = `${arabicHtml}${labelHtml}<h1 class="title">${p.title}</h1><div class="divider" aria-hidden="true"></div><p class="desc">${p.desc}</p>${mapButton}`;
+      page.innerHTML = `${arabicHtml}${labelHtml}<h1 class="${titleClass}"${titleAttrs}>${p.title}</h1><div class="divider" aria-hidden="true"></div><p class="desc">${p.desc}</p>${mapButton}`;
       pagesEl.appendChild(page);
     });
 
