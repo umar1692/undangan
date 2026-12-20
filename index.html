@@ -162,10 +162,9 @@
   <div class="stage" id="stage">
     <div id="pages"></div>
   </div>
-  <audio id="bgm" autoplay loop preload="auto" playsinline></audio>
+  <audio id="bgm" loop preload="auto" playsinline></audio>
   <script>
     const CONFIG = {
-      loop: true,
       audioUrl: "./khitan-bgm.mp3",
       pages: [
         {
@@ -239,15 +238,20 @@
       }
     }
 
+    function returnToCoverAndStop() {
+      playing = false;
+      current = 0;
+      elapsed = 0;
+      syncPages();
+      cover.classList.remove("hidden");
+      bgm.pause();
+      bgm.currentTime = 0;
+    }
+
     if (CONFIG.audioUrl) {
       bgm.src = CONFIG.audioUrl;
       bgm.loop = true;
       bgm.load();
-      bgm.play().then(() => {
-        cover.classList.add("hidden");
-        playing = true;
-        syncPages();
-      }).catch(() => {});
     }
 
     openBtn.addEventListener("click", startInvitation);
@@ -261,14 +265,17 @@
     function tick(now) {
       const dt = now - lastTick;
       lastTick = now;
-      if (playing && CONFIG.pages.length > 1) {
+      if (playing && CONFIG.pages.length > 0) {
         elapsed += dt;
         const dur = CONFIG.pages[current].duration;
         if (elapsed >= dur) {
           elapsed = 0;
-          current = current < CONFIG.pages.length - 1 ? current + 1 : (CONFIG.loop ? 0 : current);
-          if (!CONFIG.loop && current === CONFIG.pages.length - 1) playing = false;
-          syncPages();
+          if (current < CONFIG.pages.length - 1) {
+            current += 1;
+            syncPages();
+          } else {
+            returnToCoverAndStop();
+          }
         }
       }
       requestAnimationFrame(tick);
