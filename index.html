@@ -10,8 +10,9 @@
       --text: #1c1815;
       --muted: #3d352e;
       --gold: #b8924a;
-      --turn-duration: 2.1s;
-      --turn-ease: cubic-bezier(0.22, 0.72, 0.36, 1);
+      --turn-duration: 3.1s;
+      --turn-ease: cubic-bezier(0.37, 0, 0.63, 1);
+      --cover-fade: 2.2s;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -23,7 +24,7 @@
       width: 100vw;
       height: 100dvh;
       overflow: hidden;
-      perspective: 1600px;
+      perspective: 1800px;
       background:
         radial-gradient(circle at 50% 18%, rgba(184, 146, 74, 0.14), transparent 56%),
         radial-gradient(circle at 50% 85%, rgba(184, 146, 74, 0.08), transparent 50%),
@@ -49,24 +50,38 @@
       text-align: center;
       padding: 32px;
       background: var(--card);
-      transition: opacity 0.85s ease, transform 0.85s ease, visibility 0.85s ease;
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1);
+      transition:
+        opacity var(--cover-fade) var(--turn-ease),
+        filter var(--cover-fade) var(--turn-ease),
+        transform var(--cover-fade) var(--turn-ease),
+        visibility var(--cover-fade) ease;
     }
     .cover.hidden {
       opacity: 0;
-      transform: translateX(-8%) rotateY(10deg);
+      filter: blur(8px);
+      transform: scale(1.015);
       visibility: hidden;
       pointer-events: none;
     }
     .cover-btn {
-      margin-top: 28px;
-      padding: 15px 34px;
+      margin-top: 30px;
+      padding: 16px 36px;
       border-radius: 999px;
       border: 1px solid rgba(184, 146, 74, 0.75);
       background: rgba(184, 146, 74, 0.14);
       color: var(--text);
       font-family: inherit;
-      font-size: clamp(1.05rem, 4.2vw, 1.25rem);
+      font-size: clamp(1.1rem, 4.4vw, 1.32rem);
       cursor: pointer;
+      transition: background 0.6s ease, transform 0.6s ease;
+    }
+    .cover-btn:hover,
+    .cover-btn:active {
+      background: rgba(184, 146, 74, 0.24);
+      transform: translateY(-1px);
     }
     .page {
       position: absolute;
@@ -77,11 +92,11 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      background: radial-gradient(circle at 50% 35%, rgba(251, 248, 243, 0.94), rgba(251, 248, 243, 0.78));
+      background: radial-gradient(circle at 50% 35%, rgba(251, 248, 243, 0.96), rgba(251, 248, 243, 0.84));
       transform-origin: left center;
       opacity: 0;
-      filter: blur(10px);
-      transform: translateX(6%) rotateY(-12deg) scale(0.985);
+      filter: blur(5px);
+      transform: translateX(3%) rotateY(-5deg) scale(0.994);
       pointer-events: none;
       transition:
         opacity var(--turn-duration) var(--turn-ease),
@@ -91,9 +106,9 @@
       will-change: opacity, filter, transform;
     }
     .page.upcoming {
-      opacity: 0.34;
-      filter: blur(5px);
-      transform: translateX(2.5%) rotateY(-4deg) scale(0.992);
+      opacity: 0.26;
+      filter: blur(3px);
+      transform: translateX(1.5%) rotateY(-2deg) scale(0.997);
       pointer-events: none;
       z-index: 6;
     }
@@ -106,43 +121,72 @@
     }
     .page.leaving {
       opacity: 0;
-      filter: blur(12px);
-      transform: translateX(-16%) rotateY(22deg) scale(0.975);
+      filter: blur(7px);
+      transform: translateX(-7%) rotateY(9deg) scale(0.99);
       pointer-events: none;
       z-index: 15;
+    }
+    .page > * {
+      opacity: 0;
+      transform: translateY(10px);
+      transition:
+        opacity 1.6s var(--turn-ease),
+        transform 1.8s var(--turn-ease);
+    }
+    .page.upcoming > * {
+      opacity: 0.45;
+      transform: translateY(4px);
+      transition-delay: 0s;
+    }
+    .page.active > * {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .page.active > *:nth-child(1) { transition-delay: 0.18s; }
+    .page.active > *:nth-child(2) { transition-delay: 0.36s; }
+    .page.active > *:nth-child(3) { transition-delay: 0.54s; }
+    .page.active > *:nth-child(4) { transition-delay: 0.72s; }
+    .page.active > *:nth-child(5) { transition-delay: 0.9s; }
+    .page.leaving > * {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition-duration: 1.4s;
+      transition-delay: 0s;
     }
     .arabic {
       direction: rtl;
       font-family: "Amiri", "Scheherazade New", "Traditional Arabic", serif;
-      font-size: clamp(2.25rem, 8.8vw, 3.85rem);
+      font-size: clamp(2.1rem, 6.2vw, 3.65rem);
       line-height: 1.85;
+      letter-spacing: 0.02em;
       color: var(--gold);
-      margin-bottom: 18px;
-      max-width: 24ch;
+      margin-bottom: 24px;
+      max-width: 94vw;
+      white-space: nowrap;
     }
     .label {
-      font-size: clamp(0.98rem, 3.8vw, 1.18rem);
+      font-size: clamp(1.02rem, 4vw, 1.24rem);
       letter-spacing: 0.24em;
       text-transform: uppercase;
       color: var(--gold);
       margin-bottom: 18px;
     }
     .title {
-      font-size: clamp(2.55rem, 9.8vw, 4.25rem);
-      line-height: 1.16;
-      margin-bottom: 18px;
+      font-size: clamp(2.7rem, 10.4vw, 4.55rem);
+      line-height: 1.18;
+      margin-bottom: 20px;
       font-weight: 500;
       color: var(--text);
     }
     .divider {
-      width: 84px;
+      width: 92px;
       height: 1.5px;
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
     .desc {
-      font-size: clamp(1.25rem, 4.9vw, 1.6rem);
-      line-height: 1.75;
+      font-size: clamp(1.32rem, 5.2vw, 1.72rem);
+      line-height: 1.8;
       color: var(--muted);
       max-width: 34ch;
     }
@@ -151,15 +195,15 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 14px 28px;
+      padding: 15px 30px;
       border-radius: 999px;
       border: 1px solid rgba(184, 146, 74, 0.7);
       background: rgba(184, 146, 74, 0.12);
       color: var(--text);
       text-decoration: none;
-      font-size: clamp(1.05rem, 4.2vw, 1.25rem);
+      font-size: clamp(1.08rem, 4.3vw, 1.3rem);
       letter-spacing: 0.04em;
-      transition: background 0.25s ease, transform 0.25s ease;
+      transition: background 0.45s ease, transform 0.45s ease;
     }
     .map-btn:hover,
     .map-btn:active {
@@ -189,33 +233,33 @@
           arabic: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
           title: "Bismillahirrahmanirrahim",
           desc: "Semoga rahmat dan keberkahan senantiasa tercurah untuk kita semua.",
-          duration: 4600
+          duration: 9000
         },
         {
           label: "Tasyakuran Khitan",
-          title: "Arkan Pratama",
-          desc: "Putra dari Bapak Hendra & Ibu Sari. Kami mengundang Anda untuk berbagi doa dan kebahagiaan.",
-          duration: 5000
+          title: "Gathan A Rizki",
+          desc: "Putra dari Bapak Umar & Ibu Nur Fitriah. Kami mengundang Anda untuk berbagi doa dan kebahagiaan.",
+          duration: 9000
         },
         {
           label: "Waktu Acara",
-          title: "Minggu, 10 Januari 2027",
+          title: "Ahad, 27 Desember 2026",
           desc: "Doa & Tasyakuran mulai pukul 09.00 WIB – selesai.",
-          duration: 5000
+          duration: 9000
         },
         {
           label: "Lokasi Acara",
           title: "Kediaman Keluarga",
-          desc: "Jl. Sukaraja Raya No. 24, Kabupaten Bogor.",
-          mapUrl: "https://maps.google.com/?q=-6.548,106.824",
+          desc: "Cijujung Tengah Rt005/004 No.34, sukaraja, Kabupaten Bogor.",
+          mapUrl: "https://maps.google.com/?q=-6.534018,106.831720",
           mapLabel: "Buka Google Maps",
-          duration: 6800
+          duration: 15000
         },
         {
           arabic: "وَالسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
           title: "Terima Kasih",
           desc: "Merupakan kehormatan dan kebahagiaan bagi kami atas kehadiran serta doa restu Anda.",
-          duration: 5000
+          duration: 9000
         }
       ]
     };
