@@ -169,31 +169,8 @@
 
     const pagesEl = document.getElementById("pages");
     const bgm = document.getElementById("bgm");
-    let current = 0, elapsed = 0, playing = true, lastTick = performance.now();
-
-    if (CONFIG.audioUrl) {
-      bgm.src = CONFIG.audioUrl;
-    }
-
-    async function forcePlayMusic() {
-      if (!bgm.src) return;
-      try {
-        bgm.muted = false;
-        await bgm.play();
-      } catch (_) {}
-    }
-
-    forcePlayMusic();
-    window.addEventListener("load", forcePlayMusic);
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) forcePlayMusic();
-    });
-    bgm.addEventListener("pause", () => {
-      if (!document.hidden) setTimeout(forcePlayMusic, 250);
-    });
-    ["pointerdown", "touchstart", "keydown"].forEach((ev) => {
-      document.addEventListener(ev, forcePlayMusic, { passive: true });
-    });
+    let current = 0, elapsed = 0, playing = false, lastTick = performance.now();
+    let introStarted = false;
 
     CONFIG.pages.forEach((p) => {
       const page = document.createElement("section");
@@ -206,6 +183,67 @@
 
     const pageNodes = [...document.querySelectorAll(".page")];
     const syncPages = () => pageNodes.forEach((el, idx) => el.classList.toggle("active", idx === current));
+
+    function startIntro() {
+      if (introStarted) return;
+      introStarted = true;
+      current = 0;
+      elapsed = 0;
+      playing = true;
+      lastTick = performance.now();
+      syncPages();
+      requestAnimationFrame(tick);
+    }
+
+    async function syncPlayAudioThenStart() {
+      if (!CONFIG.audioUrl) {
+        startIntro();
+        return;
+      }
+      bgm.muted = false;
+      try {
+        await bgm.play();
+        startIntro();
+      } catch (_) {
+        // Jika autoplay diblokir browser, tetap tampilkan teks pertama tanpa telat lama
+        startIntro();
+      }
+    }
+
+    if (CONFIG.audioUrl) {
+      bgm.src = CONFIG.audioUrl;
+      bgm.load();
+    }
+
+    // Coba mulai bareng audio saat siap; fallback 450ms jika jaringan lambat
+    const fallbackTimer = setTimeout(startIntro, 450);
+    bgm.addEventListener("canplaythrough", () => {
+      clearTimeout(fallbackTimer);
+      syncPlayAudioThenStart();
+    }, { once: true });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      syncPlayAudioThenStart();
+    });
+
+    // Saat tamu menyentuh layar pertama kali: reset audio ke awal agar sinkron dengan teks pertama
+    function unlockOnFirstTouch() {
+      if (!bgm.src) return;
+      bgm.muted = false;
+      if (bgm.paused) {
+        bgm.currentTime = 0;
+        bgm.play().catch(() => {});
+      }
+    }
+    ["pointerdown", "touchstart", "keydown"].forEach((ev) => {
+      document.addEventListener(ev, unlockOnFirstTouch, { capture: true, once: true, passive: true });
+    });
+
+    bgm.addEventListener("pause", () => {
+      if (!document.hidden && introStarted) {
+        setTimeout(() => bgm.play().catch(() => {}), 250);
+      }
+    });
 
     function tick(now) {
       const dt = now - lastTick;
@@ -222,9 +260,6 @@
       }
       requestAnimationFrame(tick);
     }
-
-    syncPages();
-    requestAnimationFrame(tick);
   </script>
 </body>
 </html>
