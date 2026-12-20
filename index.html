@@ -37,6 +37,35 @@
       pointer-events: none;
       z-index: 20;
     }
+    .cover {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      background: var(--card);
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    .cover.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .cover-btn {
+      margin-top: 24px;
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(184, 146, 74, 0.75);
+      background: rgba(184, 146, 74, 0.16);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
     .page {
       position: absolute;
       inset: 0;
@@ -121,10 +150,18 @@
   </style>
 </head>
 <body>
+  <div class="cover" id="cover">
+    <div class="label">Tasyakuran Khitan</div>
+    <h1 class="title">Arkan Pratama</h1>
+    <div class="divider" aria-hidden="true"></div>
+    <p class="desc">Putra dari Bapak Hendra &amp; Ibu Sari</p>
+    <button class="cover-btn" id="openBtn" type="button">Buka Undangan</button>
+  </div>
+
   <div class="stage" id="stage">
     <div id="pages"></div>
   </div>
-  <audio id="bgm" autoplay loop muted preload="auto" playsinline></audio>
+  <audio id="bgm" autoplay loop preload="auto" playsinline></audio>
   <script>
     const CONFIG = {
       loop: true,
@@ -169,7 +206,9 @@
 
     const pagesEl = document.getElementById("pages");
     const bgm = document.getElementById("bgm");
-    let current = 0, elapsed = 0, playing = true, lastTick = performance.now();
+    const cover = document.getElementById("cover");
+    const openBtn = document.getElementById("openBtn");
+    let current = 0, elapsed = 0, playing = false, lastTick = performance.now();
 
     CONFIG.pages.forEach((p) => {
       const page = document.createElement("section");
@@ -183,38 +222,40 @@
     const pageNodes = [...document.querySelectorAll(".page")];
     const syncPages = () => pageNodes.forEach((el, idx) => el.classList.toggle("active", idx === current));
 
-    async function tryStartAudio() {
-      if (!CONFIG.audioUrl) return;
-      if (!bgm.src) bgm.src = CONFIG.audioUrl;
-      bgm.loop = true;
-
-      try {
+    function startInvitation() {
+      cover.classList.add("hidden");
+      current = 0;
+      elapsed = 0;
+      playing = true;
+      lastTick = performance.now();
+      syncPages();
+      if (CONFIG.audioUrl) {
+        if (!bgm.src) bgm.src = CONFIG.audioUrl;
+        bgm.loop = true;
         bgm.muted = false;
-        await bgm.play();
-      } catch (_) {
-        try {
-          bgm.muted = true;
-          await bgm.play();
-          bgm.muted = false;
-        } catch (__) {}
+        bgm.currentTime = 0;
+        bgm.play().catch(() => {});
       }
     }
 
-    tryStartAudio();
-    window.addEventListener("DOMContentLoaded", tryStartAudio);
-    window.addEventListener("load", tryStartAudio);
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) tryStartAudio();
-    });
-    bgm.addEventListener("pause", () => {
-      if (!document.hidden) setTimeout(tryStartAudio, 200);
-    });
+    if (CONFIG.audioUrl) {
+      bgm.src = CONFIG.audioUrl;
+      bgm.loop = true;
+      bgm.load();
+      bgm.play().then(() => {
+        // Jika browser mengizinkan autoplay langsung, lewati sampul
+        cover.classList.add("hidden");
+        playing = true;
+        syncPages();
+      }).catch(() => {});
+    }
 
-    ["pointerdown", "touchstart", "keydown"].forEach((ev) => {
-      document.addEventListener(ev, async () => {
-        bgm.muted = false;
-        try { await bgm.play(); } catch (_) {}
-      }, { once: true, passive: true });
+    openBtn.addEventListener("click", startInvitation);
+    bgm.addEventListener("pause", () => {
+      if (!document.hidden && playing) setTimeout(() => bgm.play().catch(() => {}), 200);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && playing) bgm.play().catch(() => {});
     });
 
     function tick(now) {
@@ -233,7 +274,6 @@
       requestAnimationFrame(tick);
     }
 
-    syncPages();
     requestAnimationFrame(tick);
   </script>
 </body>
