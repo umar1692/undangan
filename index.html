@@ -124,11 +124,42 @@
   <div class="stage" id="stage">
     <div id="pages"></div>
   </div>
-  <audio id="bgm" autoplay loop preload="auto" playsinline></audio>
+    <audio id="bgm" autoplay loop muted preload="auto" playsinline></audio>
   <script>
-    const CONFIG = {
-      loop: true,
-      audioUrl: "./khitan-bgm.mp3",
+    const bgm = document.getElementById("bgm");
+    const AUDIO_URL = "./khitan-bgm.mp3";
+
+    async function tryStartAudio() {
+      if (!AUDIO_URL) return;
+      if (!bgm.src) bgm.src = AUDIO_URL;
+      bgm.loop = true;
+
+      try {
+        // Coba langsung bersuara (berhasil jika browser/riwayat kunjungan mengizinkan)
+        bgm.muted = false;
+        await bgm.play();
+      } catch (_) {
+        // Fallback: jalankan dulu dalam keadaan mute agar elemen audio aktif
+        try {
+          bgm.muted = true;
+          await bgm.play();
+          bgm.muted = false;
+        } catch (__) {}
+      }
+    }
+
+    tryStartAudio();
+    window.addEventListener("DOMContentLoaded", tryStartAudio);
+    window.addEventListener("load", tryStartAudio);
+
+    ["pointerdown", "touchstart", "keydown"].forEach((ev) => {
+      document.addEventListener(ev, async () => {
+        bgm.muted = false;
+        try { await bgm.play(); } catch (_) {}
+      }, { once: true, passive: true });
+    });
+  </script>
+
       pages: [
         {
           arabic: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
