@@ -10,8 +10,8 @@
       --text: #1c1815;
       --muted: #3d352e;
       --gold: #b8924a;
-      --fade-duration: 1.9s;
-      --fade-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      --turn-duration: 2.1s;
+      --turn-ease: cubic-bezier(0.22, 0.72, 0.36, 1);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -23,6 +23,7 @@
       width: 100vw;
       height: 100dvh;
       overflow: hidden;
+      perspective: 1600px;
       background:
         radial-gradient(circle at 50% 18%, rgba(184, 146, 74, 0.14), transparent 56%),
         radial-gradient(circle at 50% 85%, rgba(184, 146, 74, 0.08), transparent 50%),
@@ -48,10 +49,11 @@
       text-align: center;
       padding: 32px;
       background: var(--card);
-      transition: opacity 0.7s ease, visibility 0.7s ease;
+      transition: opacity 0.85s ease, transform 0.85s ease, visibility 0.85s ease;
     }
     .cover.hidden {
       opacity: 0;
+      transform: translateX(-8%) rotateY(10deg);
       visibility: hidden;
       pointer-events: none;
     }
@@ -75,23 +77,39 @@
       justify-content: center;
       align-items: center;
       text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(251, 248, 243, 0.94), rgba(251, 248, 243, 0.78));
+      transform-origin: left center;
       opacity: 0;
-      filter: blur(18px);
-      transform: scale(1.03);
+      filter: blur(10px);
+      transform: translateX(6%) rotateY(-12deg) scale(0.985);
       pointer-events: none;
       transition:
-        opacity var(--fade-duration) var(--fade-ease),
-        filter var(--fade-duration) var(--fade-ease),
-        transform var(--fade-duration) var(--fade-ease);
+        opacity var(--turn-duration) var(--turn-ease),
+        filter var(--turn-duration) var(--turn-ease),
+        transform var(--turn-duration) var(--turn-ease);
       z-index: 1;
       will-change: opacity, filter, transform;
+    }
+    .page.upcoming {
+      opacity: 0.34;
+      filter: blur(5px);
+      transform: translateX(2.5%) rotateY(-4deg) scale(0.992);
+      pointer-events: none;
+      z-index: 6;
     }
     .page.active {
       opacity: 1;
       filter: blur(0px);
-      transform: scale(1);
+      transform: translateX(0%) rotateY(0deg) scale(1);
       pointer-events: auto;
-      z-index: 10;
+      z-index: 12;
+    }
+    .page.leaving {
+      opacity: 0;
+      filter: blur(12px);
+      transform: translateX(-16%) rotateY(22deg) scale(0.975);
+      pointer-events: none;
+      z-index: 15;
     }
     .arabic {
       direction: rtl;
@@ -153,9 +171,9 @@
 <body>
   <div class="cover" id="cover">
     <div class="label">Tasyakuran Khitan</div>
-    <h1 class="title">Gathan A Rizki</h1>
+    <h1 class="title">Arkan Pratama</h1>
     <div class="divider" aria-hidden="true"></div>
-    <p class="desc">Putra dari Bapak Umar &amp; Ibu Nur Fitriah</p>
+    <p class="desc">Putra dari Bapak Hendra &amp; Ibu Sari</p>
     <button class="cover-btn" id="openBtn" type="button">Buka Undangan</button>
   </div>
 
@@ -169,35 +187,37 @@
       pages: [
         {
           arabic: "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
+          label:
           title: "Bismillahirrahmanirrahim",
           desc: "Semoga rahmat dan keberkahan senantiasa tercurah untuk kita semua.",
-          duration: 9000
+          duration: 4600
         },
         {
           label: "Tasyakuran Khitan",
-          title: "Gathan A Rizki",
-          desc: "Putra dari Bapak Umar & Ibu Nur Fitriah. Kami mengundang Anda untuk berbagi doa dan kebahagiaan.",
-          duration: 9000
+          title: "Arkan Pratama",
+          desc: "Putra dari Bapak Hendra & Ibu Sari. Kami mengundang Anda untuk berbagi doa dan kebahagiaan.",
+          duration: 5000
         },
         {
           label: "Waktu Acara",
-          title: "Ahad, 27 Desember 2027",
+          title: "Minggu, 10 Januari 2027",
           desc: "Doa & Tasyakuran mulai pukul 09.00 WIB – selesai.",
-          duration: 9000
+          duration: 5000
         },
         {
           label: "Lokasi Acara",
           title: "Kediaman Keluarga",
-          desc: "Cijujung Tengah Rt005/004 No.34, Sukaraja, Kabupaten Bogor.",
-          mapUrl: "https://maps.google.com/?q=-6.534018,106.831720",
+          desc: "Jl. Sukaraja Raya No. 24, Kabupaten Bogor.",
+          mapUrl: "https://maps.google.com/?q=-6.548,106.824",
           mapLabel: "Buka Google Maps",
-          duration: 12000
+          duration: 6800
         },
         {
           arabic: "وَالسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ",
+          label: 
           title: "Terima Kasih",
           desc: "Merupakan kehormatan dan kebahagiaan bagi kami atas kehadiran serta doa restu Anda.",
-          duration: 9000
+          duration: 5000
         }
       ]
     };
@@ -206,7 +226,7 @@
     const bgm = document.getElementById("bgm");
     const cover = document.getElementById("cover");
     const openBtn = document.getElementById("openBtn");
-    let current = 0, elapsed = 0, playing = false, lastTick = performance.now();
+    let current = 0, previous = -1, elapsed = 0, playing = false, lastTick = performance.now();
 
     CONFIG.pages.forEach((p) => {
       const page = document.createElement("section");
@@ -218,10 +238,18 @@
     });
 
     const pageNodes = [...document.querySelectorAll(".page")];
-    const syncPages = () => pageNodes.forEach((el, idx) => el.classList.toggle("active", idx === current));
+    const syncPages = () => {
+      const nextIdx = current + 1 < pageNodes.length ? current + 1 : -1;
+      pageNodes.forEach((el, idx) => {
+        el.classList.toggle("active", playing && idx === current);
+        el.classList.toggle("leaving", playing && idx === previous && idx !== current);
+        el.classList.toggle("upcoming", playing && idx === nextIdx);
+      });
+    };
 
     function startInvitation() {
       cover.classList.add("hidden");
+      previous = -1;
       current = 0;
       elapsed = 0;
       playing = true;
@@ -238,6 +266,7 @@
 
     function returnToCoverAndStop() {
       playing = false;
+      previous = -1;
       current = 0;
       elapsed = 0;
       syncPages();
@@ -269,6 +298,7 @@
         if (elapsed >= dur) {
           elapsed = 0;
           if (current < CONFIG.pages.length - 1) {
+            previous = current;
             current += 1;
             syncPages();
           } else {
