@@ -6,17 +6,19 @@
   <title>Undangan Tasyakuran Khitan</title>
   <style>
     :root {
-      --card: #fbf8f3;
-      --text: #2a241f;
-      --muted: #5a5046;
-      --gold: #b8924a;
+      --bg: #12110f;
+      --bg-elevated: #191714;
+      --text: #f3ead8;
+      --muted: #b8ab93;
+      --gold: #d4b475;
+      --gold-soft: rgba(212, 180, 117, 0.24);
       --fade-duration: 1.9s;
       --fade-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: var(--card); font-family: "Georgia", serif; color: var(--text);
+      background: var(--bg); font-family: "Georgia", serif; color: var(--text);
     }
     .stage {
       position: relative;
@@ -24,15 +26,15 @@
       height: 100dvh;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 18%, rgba(184, 146, 74, 0.14), transparent 56%),
-        radial-gradient(circle at 50% 85%, rgba(184, 146, 74, 0.08), transparent 50%),
-        var(--card);
+        radial-gradient(circle at 50% 18%, rgba(212, 180, 117, 0.13), transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(212, 180, 117, 0.07), transparent 52%),
+        linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
     }
     .stage::before {
       content: "";
       position: fixed;
       inset: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-      border: 1px solid rgba(184, 146, 74, 0.28);
+      border: 1px solid var(--gold-soft);
       border-radius: 18px;
       pointer-events: none;
       z-index: 20;
@@ -47,8 +49,18 @@
       align-items: center;
       text-align: center;
       padding: 32px;
-      background: var(--card);
+      background:
+        radial-gradient(circle at 50% 24%, rgba(212, 180, 117, 0.12), transparent 55%),
+        var(--bg);
       transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    .cover::before {
+      content: "";
+      position: fixed;
+      inset: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+      border: 1px solid var(--gold-soft);
+      border-radius: 18px;
+      pointer-events: none;
     }
     .cover.hidden {
       opacity: 0;
@@ -59,12 +71,20 @@
       margin-top: 24px;
       padding: 13px 28px;
       border-radius: 999px;
-      border: 1px solid rgba(184, 146, 74, 0.75);
-      background: rgba(184, 146, 74, 0.16);
+      border: 1px solid rgba(212, 180, 117, 0.55);
+      background: rgba(212, 180, 117, 0.12);
       color: var(--text);
       font-family: inherit;
       font-size: 1rem;
+      letter-spacing: 0.04em;
       cursor: pointer;
+      transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+    }
+    .cover-btn:hover,
+    .cover-btn:active {
+      background: rgba(212, 180, 117, 0.22);
+      border-color: rgba(212, 180, 117, 0.8);
+      transform: translateY(-1px);
     }
     .page {
       position: absolute;
@@ -114,6 +134,7 @@
       line-height: 1.18;
       margin-bottom: 16px;
       font-weight: 500;
+      color: var(--text);
     }
     .divider {
       width: 64px;
@@ -134,17 +155,18 @@
       gap: 8px;
       padding: 12px 22px;
       border-radius: 999px;
-      border: 1px solid rgba(184, 146, 74, 0.7);
-      background: rgba(184, 146, 74, 0.12);
+      border: 1px solid rgba(212, 180, 117, 0.55);
+      background: rgba(212, 180, 117, 0.12);
       color: var(--text);
       text-decoration: none;
       font-size: 0.95rem;
       letter-spacing: 0.04em;
-      transition: background 0.25s ease, transform 0.25s ease;
+      transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
     }
     .map-btn:hover,
     .map-btn:active {
-      background: rgba(184, 146, 74, 0.24);
+      background: rgba(212, 180, 117, 0.22);
+      border-color: rgba(212, 180, 117, 0.8);
       transform: translateY(-1px);
     }
   </style>
@@ -243,7 +265,6 @@
       bgm.loop = true;
       bgm.load();
       bgm.play().then(() => {
-        // Jika browser mengizinkan autoplay langsung, lewati sampul
         cover.classList.add("hidden");
         playing = true;
         syncPages();
