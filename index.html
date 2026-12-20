@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Undangan Digital</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --card: #fbf8f3;
+      --text: #2a241f;
+      --gold: #b8924a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #2c251e, var(--bg));
+      font-family: "Georgia", serif;
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .player {
+      width: min(420px, 100%);
+      aspect-ratio: 9 / 16;
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: var(--card);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .progress-wrap {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(42, 36, 31, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.08s linear;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      padding: 64px 28px 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      transform: scale(1.06) translateY(18px);
+      transition: opacity 0.8s ease, transform 1.1s ease;
+      pointer-events: none;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .label {
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: clamp(1.8rem, 7vw, 2.5rem);
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+
+    .desc {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: #5a5046;
+      max-width: 32ch;
+    }
+
+    .controls {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    button {
+      border: 1px solid rgba(184, 146, 74, 0.5);
+      background: rgba(251, 248, 243, 0.92);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="player">
+    <div class="progress-wrap" id="progress"></div>
+    <div id="scenes"></div>
+    <div class="controls">
+      <button id="toggleBtn" type="button">Pause</button>
+      <button id="restartBtn" type="button">Ulangi</button>
+      <button id="audioBtn" type="button">Musik: Off</button>
+    </div>
+  </div>
+
+  <!-- Ganti URL mp3 di bawah jika ingin memakai musik latar -->
+  <audio id="bgm" loop src=""></audio>
+
+  <script>
+    // === BAGIAN YANG PALING MUDAH DIEDIT ===
+    const CONFIG = {
+      loop: true,
+      scenes: [
+        {
+          label: "Undangan Digital",
+          title: "Raka & Nadia",
+          desc: "Dengan memohon rahmat Tuhan, kami mengundang Anda untuk hadir.",
+          duration: 3500
+        },
+        {
+          label: "Waktu Acara",
+          title: "Sabtu, 14 Agustus 2027",
+          desc: "Akad 08.00 WIB • Resepsi 11.00 – 14.00 WIB",
+          duration: 4000
+        },
+        {
+          label: "Lokasi",
+          title: "Pendopo Taman Asri",
+          desc: "Jl. Raya Pajajaran No. 12, Bogor",
+          duration: 4000
+        }
+      ]
+    };
+
+    const scenesEl = document.getElementById("scenes");
+    const progressEl = document.getElementById("progress");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const audioBtn = document.getElementById("audioBtn");
+    const bgm = document.getElementById("bgm");
+
+    let current = 0;
+    let elapsed = 0;
+    let playing = true;
+    let lastTick = performance.now();
+
+    // Render scene & bar progres
+    CONFIG.scenes.forEach((s, i) => {
+      const scene = document.createElement("section");
+      scene.className = "scene";
+      scene.innerHTML = `
+        <div class="label">${s.label}</div>
+        <h1 class="title">${s.title}</h1>
+        <p class="desc">${s.desc}</p>
+      `;
+      scenesEl.appendChild(scene);
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.innerHTML = `<div class="bar-fill" id="bar-${i}"></div>`;
+      progressEl.appendChild(bar);
+    });
+
+    const sceneNodes = [...document.querySelectorAll(".scene")];
+
+    function syncActiveScene() {
+      sceneNodes.forEach((el, idx) => el.classList.toggle("active", idx === current));
+    }
+
+    function updateProgressUI() {
+      CONFIG.scenes.forEach((s, idx) => {
+        const fill = document.getElementById(`bar-${idx}`);
+        if (idx < current) fill.style.width = "100%";
+        else if (idx === current) fill.style.width = `${Math.min(100, (elapsed / s.duration) * 100)}%`;
+        else fill.style.width = "0%";
+      });
+    }
+
+    function tick(now) {
+      const dt = now - lastTick;
+      lastTick = now;
+
+      if (playing && CONFIG.scenes.length > 0) {
+        elapsed += dt;
+        const dur = CONFIG.scenes[current].duration;
+        if (elapsed >= dur) {
+          elapsed = 0;
+          if (current < CONFIG.scenes.length - 1) {
+            current += 1;
+          } else if (CONFIG.loop) {
+            current = 0;
+          } else {
+            playing = false;
+            toggleBtn.textContent = "Play";
+          }
+        }
+        syncActiveScene();
+        updateProgressUI();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      playing = !playing;
+      toggleBtn.textContent = playing ? "Pause" : "Play";
+      lastTick = performance.now();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      current = 0;
+      elapsed = 0;
+      playing = true;
+      toggleBtn.textContent = "Pause";
+      syncActiveScene();
+      updateProgressUI();
+    });
+
+    audioBtn.addEventListener("click", async () => {
+      if (!bgm.src) return alert("Isi atribut src pada tag <audio id='bgm'> terlebih dahulu.");
+      if (bgm.paused) {
+        await bgm.play();
+        audioBtn.textContent = "Musik: On";
+      } else {
+        bgm.pause();
+        audioBtn.textContent = "Musik: Off";
+      }
+    });
+
+    syncActiveScene();
+    updateProgressUI();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
